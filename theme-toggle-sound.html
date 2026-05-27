@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Theme Toggle with Sound</title>
+    <style>
+        :root {
+            /* Dark Theme (Default) */
+            --bg-color: #05050a;
+            --text-color: #ffffff;
+            --accent-color: #00d4ff;
+            --card-bg: rgba(255, 255, 255, 0.05);
+            --toggle-bg: #1a1a2e;
+            --sun-color: #ffcc00;
+            --moon-color: #f0f0f0;
+        }
+
+        [data-theme="light"] {
+            /* Light Theme */
+            --bg-color: #f0f2f5;
+            --text-color: #1a1a2e;
+            --accent-color: #007bff;
+            --card-bg: rgba(0, 0, 0, 0.05);
+            --toggle-bg: #ffffff;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            transition: background-color 0.5s ease, color 0.5s ease;
+        }
+
+        body {
+            width: 100%;
+            height: 100vh;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .container {
+            text-align: center;
+            padding: 40px;
+            background: var(--card-bg);
+            backdrop-filter: blur(10px);
+            border-radius: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2);
+            max-width: 400px;
+            width: 90%;
+        }
+
+        .title {
+            font-size: 28px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            font-size: 16px;
+            opacity: 0.7;
+            margin-bottom: 30px;
+        }
+
+        /* Toggle Switch Styling */
+        .toggle-wrapper {
+            position: relative;
+            width: 80px;
+            height: 40px;
+            margin: 0 auto;
+        }
+
+        #theme-checkbox {
+            display: none;
+        }
+
+        .toggle-label {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: var(--toggle-bg);
+            border-radius: 50px;
+            cursor: pointer;
+            border: 2px solid var(--accent-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 5px;
+            box-shadow: 0 0 15px rgba(0, 212, 255, 0.2);
+        }
+
+        .toggle-ball {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            background-color: var(--accent-color);
+            border-radius: 50%;
+            left: 3px;
+            transition: transform 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2;
+        }
+
+        #theme-checkbox:checked + .toggle-label .toggle-ball {
+            transform: translateX(40px);
+        }
+
+        .icon {
+            font-size: 18px;
+            z-index: 1;
+            width: 30px;
+            text-align: center;
+        }
+
+        /* Sound Alert Overlay (to handle browser autoplay policy) */
+        #audio-unlock {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            cursor: pointer;
+        }
+
+        #audio-unlock.hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="audio-unlock">
+        <div>Кликните в любом месте, чтобы активировать звук 🔊</div>
+    </div>
+
+    <div class="container">
+        <div class="title">Theme Switcher</div>
+        <div class="subtitle">Слушай каждое переключение</div>
+        
+        <div class="toggle-wrapper">
+            <input type="checkbox" id="theme-checkbox">
+            <label for="theme-checkbox" class="toggle-label">
+                <span class="icon">🌙</span>
+                <span class="icon">☀️</span>
+                <div class="toggle-ball"></div>
+            </label>
+        </div>
+    </div>
+
+    <script>
+        const checkbox = document.getElementById('theme-checkbox');
+        const unlockScreen = document.getElementById('audio-unlock');
+        let audioCtx;
+
+        // Sound Synthesis Functions
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        function playThemeSound(isLight) {
+            if (!audioCtx) return;
+
+            const oscillator = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+
+            if (isLight) {
+                // "Light" sound: Higher pitch, upbeat
+                oscillator.type = 'sine';
+                oscillator.frequency.setValueAtTime(880, audioCtx.currentTime);
+                oscillator.frequency.exponentialRampToValueAtTime(440, audioCtx.currentTime + 0.1);
+            } else {
+                // "Dark" sound: Lower pitch, deep
+                oscillator.type = 'triangle';
+                oscillator.frequency.setValueAtTime(440, audioCtx.currentTime);
+                oscillator.frequency.exponentialRampToValueAtTime(220, audioCtx.currentTime + 0.1);
+            }
+
+            gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+
+            oscillator.start();
+            oscillator.stop(audioCtx.currentTime + 0.1);
+        }
+
+        // Event Listeners
+        unlockScreen.addEventListener('click', () => {
+            initAudio();
+            unlockScreen.classList.add('hidden');
+        });
+
+        checkbox.addEventListener('change', () => {
+            const isLight = checkbox.checked;
+            
+            // Toggle Theme
+            if (isLight) {
+                document.body.setAttribute('data-theme', 'light');
+            } else {
+                document.body.removeAttribute('data-theme');
+            }
+
+            // Play Sound
+            playThemeSound(isLight);
+        });
+    </script>
+</body>
+</html>

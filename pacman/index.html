@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HTML5 Pac-Man</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="game-container">
+        <div id="ui">
+            <div>Score: <span id="score">0</span></div>
+            <div>High: <span id="highscore">0</span></div>
+            <div id="lives-container">Lives: <span id="lives">❤️❤️❤️</span></div>  
+        </div>
+        <canvas id="gameCanvas"></canvas>
+        
+        <div id="message-overlay">
+            <h1 id="message-title">PAC-MAN</h1>
+            <p>Используйте стрелки или WASD для движения.<br>Соберите все точки, избегайте призраков!</p>
+            <button id="restart-btn">START GAME</button>
+        </div>
+    </div>
+    
+    <!-- Scripts included sequentially to avoid local CORS issues -->
+    <script src="audio.js"></script>
+    <script src="map.js"></script>
+    <script src="player.js"></script>
+    <script src="ghost.js"></script>
+    <script src="game.js"></script>
+</body>
+</html>

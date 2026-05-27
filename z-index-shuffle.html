@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Z-Index Shuffle Effect</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            width: 100%;
+            height: 100vh;
+            background: #05050a;
+            color: #fff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .info {
+            position: absolute;
+            top: 40px;
+            text-align: center;
+            pointer-events: none;
+            z-index: 1000;
+        }
+
+        .title {
+            font-size: 32px;
+            font-weight: bold;
+            color: #00d4ff;
+            text-transform: uppercase;
+            letter-spacing: 5px;
+            text-shadow: 0 0 20px rgba(0, 212, 255, 0.4);
+        }
+
+        .subtitle {
+            font-size: 16px;
+            opacity: 0.6;
+            margin-top: 10px;
+        }
+
+        .cards-container {
+            position: relative;
+            width: 600px;
+            height: 400px;
+            perspective: 1000px;
+        }
+
+        .shuffle-card {
+            position: absolute;
+            width: 300px;
+            height: 200px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(15px);
+            border-radius: 20px;
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            cursor: pointer;
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.3s, border-color 0.3s;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+            user-select: none;
+        }
+
+        .shuffle-card:hover {
+            border-color: rgba(255, 255, 255, 0.5);
+            transform: scale(1.02) translateY(-5px);
+        }
+
+        .shuffle-card.active {
+            transform: scale(1.1);
+        }
+
+        .card-number {
+            font-size: 48px;
+            font-weight: 900;
+            opacity: 0.2;
+        }
+
+        .card-title {
+            font-size: 20px;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+
+        /* Unique card colors */
+        .card-1 { top: 0; left: 0; border-color: #ff007f; color: #ff007f; }
+        .card-2 { top: 50px; left: 100px; border-color: #00d4ff; color: #00d4ff; }
+        .card-3 { top: 100px; left: 200px; border-color: #7000ff; color: #7000ff; }
+        .card-4 { top: 150px; left: 300px; border-color: #39ff14; color: #39ff14; }
+
+        .hint {
+            position: fixed;
+            bottom: 30px;
+            font-size: 14px;
+            color: #fff;
+            opacity: 0.4;
+        }
+
+        .z-display {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 12px;
+            margin-top: 10px;
+            color: #fff;
+            opacity: 0.8;
+        }
+    </style>
+</head>
+<body>
+    <div class="info">
+        <h1 class="title">Z-Index Shuffle</h1>
+        <p class="subtitle">Кликни на карточку, чтобы вывести её вперёд 📑</p>
+    </div>
+
+    <div class="cards-container">
+        <div class="shuffle-card card-1" style="z-index: 1;">
+            <div class="card-number">01</div>
+            <div>
+                <div class="card-title">Magenta Module</div>
+                <div class="z-display">Current Z: 1</div>
+            </div>
+        </div>
+        <div class="shuffle-card card-2" style="z-index: 2;">
+            <div class="card-number">02</div>
+            <div>
+                <div class="card-title">Cyan Core</div>
+                <div class="z-display">Current Z: 2</div>
+            </div>
+        </div>
+        <div class="shuffle-card card-3" style="z-index: 3;">
+            <div class="card-number">03</div>
+            <div>
+                <div class="card-title">Purple Pulse</div>
+                <div class="z-display">Current Z: 3</div>
+            </div>
+        </div>
+        <div class="shuffle-card card-4" style="z-index: 4;">
+            <div class="card-number">04</div>
+            <div>
+                <div class="card-title">Neon Node</div>
+                <div class="z-display">Current Z: 4</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="hint">Каждый клик увеличивает приоритет слоя выбранной карточки</div>
+
+    <script>
+        const cards = document.querySelectorAll('.shuffle-card');
+        let maxZ = 4;
+
+        cards.forEach(card => {
+            card.addEventListener('click', () => {
+                // Increment global max Z-Index
+                maxZ++;
+                
+                // Apply to clicked card
+                card.style.zIndex = maxZ;
+                
+                // Update Z-Index display inside card
+                const zDisplay = card.querySelector('.z-display');
+                zDisplay.textContent = `Current Z: ${maxZ}`;
+
+                // Simple "pop" animation
+                card.classList.add('active');
+                setTimeout(() => {
+                    card.classList.remove('active');
+                }, 200);
+
+                // Add a glow effect based on its color
+                const color = window.getComputedStyle(card).borderColor;
+                card.style.boxShadow = `0 0 40px ${color.replace('rgb', 'rgba').replace(')', ', 0.3)')}`;
+                
+                // Reset other cards shadows slightly
+                cards.forEach(c => {
+                    if (c !== card) {
+                        c.style.boxShadow = '0 20px 50px rgba(0, 0, 0, 0.5)';
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>

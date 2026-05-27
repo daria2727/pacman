@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Key-Sound Piano Effect</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            width: 100%;
+            height: 100vh;
+            background: #05050a;
+            color: #fff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .info {
+            position: absolute;
+            top: 40px;
+            text-align: center;
+            pointer-events: none;
+        }
+
+        .title {
+            font-size: 32px;
+            font-weight: bold;
+            color: #ffcc00;
+            text-transform: uppercase;
+            letter-spacing: 5px;
+            text-shadow: 0 0 20px rgba(255, 204, 0, 0.5);
+        }
+
+        .subtitle {
+            font-size: 16px;
+            opacity: 0.6;
+            margin-top: 10px;
+        }
+
+        #piano-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 15px;
+            max-width: 800px;
+            padding: 20px;
+        }
+
+        .key-visual {
+            width: 80px;
+            height: 80px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 2px solid rgba(255, 204, 0, 0.2);
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: bold;
+            color: rgba(255, 204, 0, 0.5);
+            transition: all 0.1s;
+        }
+
+        .key-visual.active {
+            transform: scale(0.9) translateY(5px);
+            background: rgba(255, 204, 0, 0.2);
+            border-color: #ffcc00;
+            color: #fff;
+            box-shadow: 0 0 30px rgba(255, 204, 0, 0.6);
+        }
+
+        .particle {
+            position: absolute;
+            pointer-events: none;
+            border-radius: 50%;
+            animation: explode 0.6s ease-out forwards;
+        }
+
+        @keyframes explode {
+            0% { transform: scale(1); opacity: 1; }
+            100% { transform: scale(3); opacity: 0; }
+        }
+
+        #audio-unlock {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(5, 5, 10, 0.9);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .unlock-msg {
+            padding: 20px 40px;
+            border: 2px solid #ffcc00;
+            border-radius: 50px;
+            color: #ffcc00;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 0.8; }
+            50% { transform: scale(1.05); opacity: 1; }
+            100% { transform: scale(1); opacity: 0.8; }
+        }
+    </style>
+</head>
+<body>
+    <div id="audio-unlock">
+        <div class="unlock-msg">Кликните для активации звука 🔊</div>
+    </div>
+
+    <div class="info">
+        <h1 class="title">Key Piano</h1>
+        <p class="subtitle">Нажимай любые клавиши на клавиатуре 🎹</p>
+    </div>
+
+    <div id="piano-container">
+        <!-- Visual cues for some keys -->
+        <div class="key-visual" data-key="A">A</div>
+        <div class="key-visual" data-key="S">S</div>
+        <div class="key-visual" data-key="D">D</div>
+        <div class="key-visual" data-key="F">F</div>
+        <div class="key-visual" data-key="G">G</div>
+        <div class="key-visual" data-key="H">H</div>
+        <div class="key-visual" data-key="J">J</div>
+        <div class="key-visual" data-key="K">K</div>
+    </div>
+
+    <script>
+        const container = document.getElementById('piano-container');
+        const unlock = document.getElementById('audio-unlock');
+        let audioCtx;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        unlock.addEventListener('click', () => {
+            initAudio();
+            unlock.style.display = 'none';
+        });
+
+        const sounds = [
+            // "Piu" - Sine sweep
+            (ctx) => {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(800 + Math.random() * 400, ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(100, ctx.currentTime + 0.2);
+                gain.gain.setValueAtTime(0.2, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.2);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.2);
+            },
+            // "Bit" - Square pulse
+            (ctx) => {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(200 + Math.random() * 100, ctx.currentTime);
+                gain.gain.setValueAtTime(0.1, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.1);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.1);
+            },
+            // "Perk" - Noise burst
+            (ctx) => {
+                const bufferSize = ctx.sampleRate * 0.1;
+                const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+                const noise = ctx.createBufferSource();
+                noise.buffer = buffer;
+                const gain = ctx.createGain();
+                gain.gain.setValueAtTime(0.1, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.1);
+                noise.connect(gain);
+                gain.connect(ctx.destination);
+                noise.start();
+            },
+            // "Laser" - High sweep
+            (ctx) => {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(1500, ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(500, ctx.currentTime + 0.15);
+                gain.gain.setValueAtTime(0.05, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.15);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.15);
+            }
+        ];
+
+        window.addEventListener('keydown', (e) => {
+            if (!audioCtx) return;
+
+            // Visual feedback
+            const keyName = e.key.toUpperCase();
+            const visual = document.querySelector(`.key-visual[data-key="${keyName}"]`);
+            if (visual) {
+                visual.classList.add('active');
+                setTimeout(() => visual.classList.remove('active'), 100);
+            }
+
+            // Create particle
+            createParticle();
+
+            // Play random sound
+            const randomSound = sounds[Math.floor(Math.random() * sounds.length)];
+            randomSound(audioCtx);
+        });
+
+        function createParticle() {
+            const p = document.createElement('div');
+            p.className = 'particle';
+            const size = 20 + Math.random() * 40;
+            p.style.width = size + 'px';
+            p.style.height = size + 'px';
+            p.style.border = `2px solid hsl(${Math.random() * 360}, 100%, 60%)`;
+            p.style.left = Math.random() * window.innerWidth + 'px';
+            p.style.top = Math.random() * window.innerHeight + 'px';
+            document.body.appendChild(p);
+            setTimeout(() => p.remove(), 600);
+        }
+    </script>
+</body>
+</html>

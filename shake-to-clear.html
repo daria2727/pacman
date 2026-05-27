@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shake to Clear Effect</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            width: 100%;
+            height: 100vh;
+            background: #05050a;
+            color: #fff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            perspective: 1000px;
+        }
+
+        .info {
+            position: absolute;
+            top: 40px;
+            text-align: center;
+            pointer-events: none;
+            transition: transform 0.8s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.5s;
+        }
+
+        .title {
+            font-size: 36px;
+            font-weight: bold;
+            color: #ff007f;
+            text-shadow: 0 0 20px rgba(255, 0, 127, 0.5);
+        }
+
+        .subtitle {
+            font-size: 16px;
+            opacity: 0.7;
+            margin-top: 10px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            max-width: 800px;
+            width: 90%;
+        }
+
+        .shakable {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 40px;
+            border-radius: 15px;
+            text-align: center;
+            backdrop-filter: blur(5px);
+            transition: transform 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.3s;
+            position: relative;
+            will-change: transform, opacity;
+        }
+
+        .shakable:hover {
+            box-shadow: 0 0 30px rgba(0, 212, 255, 0.2);
+            border-color: rgba(0, 212, 255, 0.5);
+        }
+
+        .shakable h3 {
+            color: #00d4ff;
+            margin-bottom: 10px;
+        }
+
+        /* Physics fall animation class */
+        .fall {
+            pointer-events: none;
+            transition: transform 1.5s cubic-bezier(0.25, 0.46, 0.45, 0.94), opacity 1s !important;
+        }
+
+        #reset-btn {
+            position: fixed;
+            bottom: 40px;
+            padding: 12px 24px;
+            background: #00d4ff;
+            color: #05050a;
+            border: none;
+            border-radius: 50px;
+            font-weight: bold;
+            cursor: pointer;
+            opacity: 0;
+            transform: translateY(100px);
+            transition: all 0.5s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        #reset-btn.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .shake-meter {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 200px;
+            height: 4px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        #meter-fill {
+            width: 0%;
+            height: 100%;
+            background: #ff007f;
+            transition: width 0.1s;
+        }
+    </style>
+</head>
+<body>
+    <div class="info shakable-container">
+        <h1 class="title">Shake to Clear</h1>
+        <p class="subtitle">Быстро тряси мышкой из стороны в сторону! 🫨</p>
+    </div>
+
+    <div class="grid shakable-container">
+        <div class="shakable">
+            <h3>Module A</h3>
+            <p>Data Integrity</p>
+        </div>
+        <div class="shakable">
+            <h3>Module B</h3>
+            <p>Neural Link</p>
+        </div>
+        <div class="shakable">
+            <h3>Module C</h3>
+            <p>Sync Status</p>
+        </div>
+        <div class="shakable">
+            <h3>Module D</h3>
+            <p>Core Power</p>
+        </div>
+        <div class="shakable">
+            <h3>Module E</h3>
+            <p>Buffer 01</p>
+        </div>
+        <div class="shakable">
+            <h3>Module F</h3>
+            <p>Logic Gate</p>
+        </div>
+    </div>
+
+    <div class="shake-meter">
+        <div id="meter-fill"></div>
+    </div>
+
+    <button id="reset-btn">Восстановить систему</button>
+
+    <script>
+        let lastX = 0;
+        let lastTime = 0;
+        let shakeIntensity = 0;
+        let isCleared = false;
+
+        const meterFill = document.getElementById('meter-fill');
+        const resetBtn = document.getElementById('reset-btn');
+        const elements = document.querySelectorAll('.shakable, .info');
+
+        document.addEventListener('mousemove', (e) => {
+            if (isCleared) return;
+
+            const currentTime = Date.now();
+            if (lastTime) {
+                const deltaX = Math.abs(e.clientX - lastX);
+                const deltaTime = currentTime - lastTime;
+                
+                // Calculate horizontal velocity
+                const velocity = deltaX / deltaTime;
+                
+                // If moving fast horizontally
+                if (velocity > 1.5) {
+                    shakeIntensity += velocity * 2;
+                } else {
+                    shakeIntensity *= 0.95; // Decay
+                }
+
+                shakeIntensity = Math.min(100, shakeIntensity);
+                meterFill.style.width = shakeIntensity + '%';
+
+                if (shakeIntensity > 95) {
+                    triggerClear();
+                }
+            }
+
+            lastX = e.clientX;
+            lastTime = currentTime;
+        });
+
+        // Slow decay when mouse stops
+        setInterval(() => {
+            if (!isCleared && shakeIntensity > 0) {
+                shakeIntensity *= 0.8;
+                meterFill.style.width = shakeIntensity + '%';
+            }
+        }, 100);
+
+        function triggerClear() {
+            isCleared = true;
+            shakeIntensity = 0;
+            meterFill.style.width = '0%';
+            resetBtn.classList.add('show');
+
+            elements.forEach((el, index) => {
+                const randomX = (Math.random() - 0.5) * 500;
+                const randomY = 1000 + Math.random() * 500;
+                const randomRot = (Math.random() - 0.5) * 90;
+
+                el.classList.add('fall');
+                el.style.transform = `translate(${randomX}px, ${randomY}px) rotate(${randomRot}deg)`;
+                el.style.opacity = '0';
+            });
+
+            // Sound effect
+            playCrashSound();
+        }
+
+        resetBtn.addEventListener('click', () => {
+            isCleared = false;
+            resetBtn.classList.remove('show');
+            elements.forEach(el => {
+                el.classList.remove('fall');
+                el.style.transform = '';
+                el.style.opacity = '';
+            });
+        });
+
+        // Web Audio API Sound
+        let audioCtx;
+        function playCrashSound() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            
+            const duration = 0.5;
+            const oscillator = audioCtx.createOscillator();
+            const noiseBuffer = audioCtx.createBuffer(1, audioCtx.sampleRate * duration, audioCtx.sampleRate);
+            const output = noiseBuffer.getChannelData(0);
+            
+            for (let i = 0; i < audioCtx.sampleRate * duration; i++) {
+                output[i] = Math.random() * 2 - 1;
+            }
+
+            const noiseNode = audioCtx.createBufferSource();
+            noiseNode.buffer = noiseBuffer;
+
+            const lowpass = audioCtx.createBiquadFilter();
+            lowpass.type = 'lowpass';
+            lowpass.frequency.setValueAtTime(1000, audioCtx.currentTime);
+            lowpass.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + duration);
+
+            const gain = audioCtx.createGain();
+            gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+
+            noiseNode.connect(lowpass);
+            lowpass.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            noiseNode.start();
+        }
+    </script>
+</body>
+</html>

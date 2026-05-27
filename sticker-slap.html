@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sticker Slap Effect</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            width: 100%;
+            height: 100vh;
+            background: #0a0a1a;
+            color: #fff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: crosshair;
+        }
+
+        .info {
+            position: absolute;
+            top: 40px;
+            text-align: center;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        .title {
+            font-size: 36px;
+            font-weight: bold;
+            color: #39ff14;
+            text-transform: uppercase;
+            letter-spacing: 5px;
+            text-shadow: 0 0 20px rgba(57, 255, 20, 0.4);
+        }
+
+        .subtitle {
+            font-size: 16px;
+            opacity: 0.6;
+            margin-top: 10px;
+        }
+
+        /* Sticker Styling */
+        .sticker {
+            position: absolute;
+            user-select: none;
+            pointer-events: auto;
+            cursor: move;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 60px;
+            padding: 20px;
+            background: #fff;
+            border: 6px solid #fff;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.8), 5px 5px 0px rgba(0,0,0,0.2);
+            transform-origin: center;
+            will-change: transform;
+            animation: slap-in 0.15s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+            z-index: 1;
+        }
+
+        /* Adding a "cut-out" effect with a pseudo-element */
+        .sticker::before {
+            content: '';
+            position: absolute;
+            top: -10px;
+            left: -10px;
+            right: -10px;
+            bottom: -10px;
+            border: 2px dashed rgba(0,0,0,0.1);
+            border-radius: 25px;
+            pointer-events: none;
+        }
+
+        @keyframes slap-in {
+            0% {
+                transform: translate(-50%, -50%) scale(2) rotate(var(--rot));
+                opacity: 0;
+            }
+            100% {
+                transform: translate(-50%, -50%) scale(1) rotate(var(--rot));
+                opacity: 1;
+            }
+        }
+
+        .hint {
+            position: fixed;
+            bottom: 30px;
+            font-size: 14px;
+            color: #39ff14;
+            opacity: 0.7;
+        }
+    </style>
+</head>
+<body>
+    <div class="info">
+        <h1 class="title">Sticker Slap</h1>
+        <p class="subtitle">Кликай по экрану, чтобы наклеить стикер! 🎨</p>
+    </div>
+
+    <div class="hint">Нажми в любом месте • Стикеры можно "шлепать" друг на друга</div>
+
+    <script>
+        const stickers = [
+            '🚀', '👾', '🌈', '💎', '🔥', 
+            '🍔', '🎸', '🦄', '🍕', '🏆', 
+            '🍦', '🎨', '🎮', '🛸', '👻',
+            '🌟', '🐱‍👤', '🧨', '⚡', '🤖'
+        ];
+
+        let audioCtx;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        function playSlapSound() {
+            if (!audioCtx) return;
+
+            const duration = 0.1;
+            const oscillator = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+
+            oscillator.type = 'square';
+            oscillator.frequency.setValueAtTime(150, audioCtx.currentTime);
+            oscillator.frequency.exponentialRampToValueAtTime(40, audioCtx.currentTime + duration);
+
+            gainNode.gain.setValueAtTime(0.2, audioCtx.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+
+            oscillator.start();
+            oscillator.stop(audioCtx.currentTime + duration);
+        }
+
+        document.addEventListener('mousedown', (e) => {
+            // Don't slap if clicking on UI (though we don't have much)
+            if (e.target.closest('.info')) return;
+
+            initAudio();
+            playSlapSound();
+
+            const x = e.clientX;
+            const y = e.clientY;
+            
+            const sticker = document.createElement('div');
+            sticker.className = 'sticker';
+            
+            // Random properties
+            const randomEmoji = stickers[Math.floor(Math.random() * stickers.length)];
+            const randomRotation = (Math.random() - 0.5) * 60; // -30 to 30 deg
+            const randomSize = 0.8 + Math.random() * 0.5; // 0.8 to 1.3
+            
+            sticker.textContent = randomEmoji;
+            sticker.style.setProperty('--rot', `${randomRotation}deg`);
+            sticker.style.fontSize = `${60 * randomSize}px`;
+            sticker.style.left = x + 'px';
+            sticker.style.top = y + 'px';
+
+            // Z-index increment to keep new ones on top
+            sticker.style.zIndex = document.querySelectorAll('.sticker').length + 1;
+
+            document.body.appendChild(sticker);
+
+            // Optional: Limit total stickers to keep performance
+            const allStickers = document.querySelectorAll('.sticker');
+            if (allStickers.length > 50) {
+                allStickers[0].remove();
+            }
+        });
+    </script>
+</body>
+</html>

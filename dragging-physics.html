@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dragging Physics Effect</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            width: 100%;
+            height: 100vh;
+            background: #05050a;
+            color: #fff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .info {
+            position: absolute;
+            top: 40px;
+            text-align: center;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .title {
+            font-size: 32px;
+            font-weight: bold;
+            color: #00d4ff;
+            text-transform: uppercase;
+            letter-spacing: 5px;
+            text-shadow: 0 0 20px rgba(0, 212, 255, 0.4);
+        }
+
+        .subtitle {
+            font-size: 16px;
+            opacity: 0.6;
+            margin-top: 10px;
+        }
+
+        /* Draggable Object Styling */
+        .heavy-box {
+            position: absolute;
+            width: 150px;
+            height: 150px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 2px solid #00d4ff;
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: grab;
+            user-select: none;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            will-change: transform;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+
+        .heavy-box:active {
+            cursor: grabbing;
+            border-color: #ff007f;
+            box-shadow: 0 0 40px rgba(255, 0, 127, 0.3);
+        }
+
+        .heavy-box span {
+            font-size: 40px;
+            margin-bottom: 10px;
+        }
+
+        .heavy-box p {
+            font-size: 12px;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            opacity: 0.8;
+        }
+
+        .hint {
+            position: fixed;
+            bottom: 30px;
+            font-size: 14px;
+            color: #00d4ff;
+            opacity: 0.5;
+        }
+    </style>
+</head>
+<body>
+    <div class="info">
+        <h1 class="title">Heavy Inertia</h1>
+        <p class="subtitle">Хватай и тяни блоки, чтобы почувствовать их вес 🏗️</p>
+    </div>
+
+    <div class="heavy-box" style="top: 30%; left: 20%;">
+        <span>📦</span>
+        <p>Module 01</p>
+    </div>
+
+    <div class="heavy-box" style="top: 50%; left: 50%;">
+        <span>🔋</span>
+        <p>Power Cell</p>
+    </div>
+
+    <div class="heavy-box" style="top: 20%; left: 70%;">
+        <span>💾</span>
+        <p>Core Data</p>
+    </div>
+
+    <div class="hint">Перетаскивайте объекты • Плавное дотягивание создает эффект веса</div>
+
+    <script>
+        const boxes = document.querySelectorAll('.heavy-box');
+        
+        boxes.forEach(box => {
+            let isDragging = false;
+            let targetX = 0;
+            let targetY = 0;
+            let currentX = 0;
+            let currentY = 0;
+            let offsetX = 0;
+            let offsetY = 0;
+
+            // Initialize position based on style
+            const rect = box.getBoundingClientRect();
+            currentX = rect.left;
+            currentY = rect.top;
+            targetX = currentX;
+            targetY = currentY;
+
+            box.addEventListener('mousedown', (e) => {
+                isDragging = true;
+                const rect = box.getBoundingClientRect();
+                offsetX = e.clientX - rect.left;
+                offsetY = e.clientY - rect.top;
+                
+                // Bring to front
+                boxes.forEach(b => b.style.zIndex = "1");
+                box.style.zIndex = "100";
+            });
+
+            window.addEventListener('mousemove', (e) => {
+                if (isDragging) {
+                    targetX = e.clientX - offsetX;
+                    targetY = e.clientY - offsetY;
+                }
+            });
+
+            window.addEventListener('mouseup', () => {
+                isDragging = false;
+            });
+
+            // Physics loop for each box
+            function update() {
+                // Linear Interpolation (Lerp)
+                // 0.1 factor means it moves 10% of the distance each frame
+                // This creates the "lag" or "weight" effect
+                const lerpFactor = 0.08; 
+                
+                currentX += (targetX - currentX) * lerpFactor;
+                currentY += (targetY - currentY) * lerpFactor;
+
+                // Apply transform
+                box.style.left = '0px';
+                box.style.top = '0px';
+                box.style.transform = `translate(${currentX}px, ${currentY}px)`;
+
+                requestAnimationFrame(update);
+            }
+
+            update();
+        });
+    </script>
+</body>
+</html>

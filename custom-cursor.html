@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Custom Rotating Cursor Effect</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            width: 100%;
+            height: 100vh;
+            background: #05050a;
+            color: #fff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: none; /* Hide default cursor */
+        }
+
+        .info {
+            text-align: center;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .title {
+            font-size: 42px;
+            font-weight: 900;
+            color: #00d4ff;
+            text-transform: uppercase;
+            letter-spacing: 10px;
+            text-shadow: 0 0 20px rgba(0, 212, 255, 0.5);
+        }
+
+        .subtitle {
+            font-size: 18px;
+            opacity: 0.6;
+            margin-top: 20px;
+        }
+
+        /* Custom Cursor Elements */
+        #cursor-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 50px;
+            height: 50px;
+            pointer-events: none;
+            z-index: 9999;
+            transform: translate(-50%, -50%);
+            will-change: transform;
+        }
+
+        .cursor-part {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: 2px solid #00d4ff;
+            box-shadow: 0 0 15px rgba(0, 212, 255, 0.5);
+            transition: transform 0.1s ease-out;
+        }
+
+        /* Diamond shape */
+        .cursor-outer {
+            transform: rotate(45deg);
+            border-radius: 4px;
+        }
+
+        /* Smaller inner square */
+        .cursor-inner {
+            width: 50%;
+            height: 50%;
+            top: 25%;
+            left: 25%;
+            border-color: #ff007f;
+            box-shadow: 0 0 15px rgba(255, 0, 127, 0.5);
+            transform: rotate(-45deg);
+        }
+
+        /* Small dot in the center */
+        .cursor-dot {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 4px;
+            height: 4px;
+            background: #fff;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 0 10px #fff;
+        }
+
+        /* Background interaction circles */
+        .bg-circle {
+            position: absolute;
+            border: 1px solid rgba(0, 212, 255, 0.1);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="info">
+        <h1 class="title">Futuristic Cursor</h1>
+        <p class="subtitle">Двигай мышью, чтобы увидеть вращение объекта 💠</p>
+    </div>
+
+    <!-- Custom Cursor Structure -->
+    <div id="cursor-container">
+        <div class="cursor-part cursor-outer" id="outer"></div>
+        <div class="cursor-part cursor-inner" id="inner"></div>
+        <div class="cursor-dot"></div>
+    </div>
+
+    <script>
+        const container = document.getElementById('cursor-container');
+        const outer = document.getElementById('outer');
+        const inner = document.getElementById('inner');
+
+        let mouseX = window.innerWidth / 2;
+        let mouseY = window.innerHeight / 2;
+        let cursorX = mouseX;
+        let cursorY = mouseY;
+        
+        let angle = 0;
+        let speed = 0;
+        let lastMouseX = 0;
+        let lastMouseY = 0;
+
+        document.addEventListener('mousemove', (e) => {
+            mouseX = e.clientX;
+            mouseY = e.clientY;
+
+            // Calculate movement speed
+            const dx = mouseX - lastMouseX;
+            const dy = mouseY - lastMouseY;
+            speed = Math.sqrt(dx*dx + dy*dy);
+            
+            lastMouseX = mouseX;
+            lastMouseY = mouseY;
+        });
+
+        function animate() {
+            // Smoothly follow mouse (Lerp)
+            const lerpFactor = 0.2;
+            cursorX += (mouseX - cursorX) * lerpFactor;
+            cursorY += (mouseY - cursorY) * lerpFactor;
+
+            container.style.transform = `translate(${cursorX}px, ${cursorY}px)`;
+
+            // Rotation logic
+            // Base rotation + rotation proportional to movement speed
+            angle += 1 + (speed * 0.5);
+            
+            // Limit speed decay
+            speed *= 0.95;
+
+            // Outer rotates one way, inner the other
+            outer.style.transform = `rotate(${angle + 45}deg)`;
+            inner.style.transform = `rotate(${-angle * 1.5 - 45}deg) scale(${1 + speed * 0.01})`;
+
+            requestAnimationFrame(animate);
+        }
+
+        // Create some static circles for visual reference
+        for (let i = 0; i < 5; i++) {
+            const circle = document.createElement('div');
+            circle.className = 'bg-circle';
+            const size = (i + 1) * 200;
+            circle.style.width = size + 'px';
+            circle.style.height = size + 'px';
+            circle.style.left = `calc(50% - ${size/2}px)`;
+            circle.style.top = `calc(50% - ${size/2}px)`;
+            document.body.appendChild(circle);
+        }
+
+        animate();
+    </script>
+</body>
+</html>

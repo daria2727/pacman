@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Magnetic Buttons Effect</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            width: 100%;
+            height: 100vh;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            overflow: hidden;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+        }
+
+        .info {
+            position: absolute;
+            top: 40px;
+            text-align: center;
+            pointer-events: none;
+        }
+
+        .title {
+            font-size: 36px;
+            font-weight: bold;
+            color: #00d4ff;
+            text-shadow: 0 0 20px rgba(0, 212, 255, 0.6);
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            font-size: 16px;
+            opacity: 0.8;
+            color: #e0e0e0;
+        }
+
+        .container {
+            display: flex;
+            gap: 40px;
+            perspective: 1000px;
+        }
+
+        .magnetic-wrap {
+            display: inline-block;
+            padding: 30px; /* Area for magnetic detection */
+            /* border: 1px dashed rgba(255,255,255,0.1); /* Debug: show detection area */
+        }
+
+        .magnetic-btn {
+            position: relative;
+            padding: 20px 40px;
+            font-size: 18px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: #00d4ff;
+            background: rgba(0, 212, 255, 0.05);
+            border: 2px solid #00d4ff;
+            border-radius: 50px;
+            cursor: pointer;
+            outline: none;
+            transition: color 0.3s, background 0.3s, box-shadow 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            /* Important for JS to animate smoothly */
+            will-change: transform;
+        }
+
+        .magnetic-btn:hover {
+            background: #00d4ff;
+            color: #1a1a2e;
+            box-shadow: 0 0 30px rgba(0, 212, 255, 0.5);
+        }
+
+        .magnetic-btn span {
+            pointer-events: none; /* Make sure only the button gets events */
+        }
+
+        /* Hover effect for the label inside */
+        .magnetic-btn span {
+            transition: transform 0.2s ease-out;
+            display: inline-block;
+        }
+    </style>
+</head>
+<body>
+    <div class="info">
+        <div class="title">Magnetic Buttons</div>
+        <div class="subtitle">Наведи курсор на кнопки, чтобы почувствовать их притяжение ✨</div>
+    </div>
+
+    <div class="container">
+        <div class="magnetic-wrap">
+            <button class="magnetic-btn">
+                <span>Explore</span>
+            </button>
+        </div>
+        
+        <div class="magnetic-wrap">
+            <button class="magnetic-btn" style="border-color: #ff007f; color: #ff007f; background: rgba(255, 0, 127, 0.05);">
+                <span>Create</span>
+            </button>
+        </div>
+
+        <div class="magnetic-wrap">
+            <button class="magnetic-btn" style="border-color: #7000ff; color: #7000ff; background: rgba(112, 0, 255, 0.05);">
+                <span>Connect</span>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const wraps = document.querySelectorAll('.magnetic-wrap');
+
+        wraps.forEach(wrap => {
+            const btn = wrap.querySelector('.magnetic-btn');
+            const text = btn.querySelector('span');
+
+            wrap.addEventListener('mousemove', (e) => {
+                const rect = wrap.getBoundingClientRect();
+                const relX = e.clientX - rect.left;
+                const relY = e.clientY - rect.top;
+
+                // Center of the wrapper
+                const centerX = rect.width / 2;
+                const centerY = rect.height / 2;
+
+                // Distance from center
+                const deltaX = relX - centerX;
+                const deltaY = relY - centerY;
+
+                // Move button (stronger pull)
+                const movementX = deltaX * 0.5;
+                const movementY = deltaY * 0.5;
+                
+                // Move text (subtle delay/parallax)
+                const textX = deltaX * 0.2;
+                const textY = deltaY * 0.2;
+
+                btn.style.transform = `translate(${movementX}px, ${movementY}px)`;
+                text.style.transform = `translate(${textX}px, ${textY}px)`;
+            });
+
+            wrap.addEventListener('mouseleave', () => {
+                // Return to original position smoothly
+                btn.style.transition = 'transform 0.5s cubic-bezier(0.23, 1, 0.32, 1)';
+                text.style.transition = 'transform 0.5s cubic-bezier(0.23, 1, 0.32, 1)';
+                
+                btn.style.transform = 'translate(0, 0)';
+                text.style.transform = 'translate(0, 0)';
+
+                // Remove transition after it finishes to keep mousemove reactive
+                setTimeout(() => {
+                    btn.style.transition = '';
+                    text.style.transition = '';
+                }, 500);
+            });
+        });
+
+        // Add glow following cursor for extra polish (optional)
+        document.addEventListener('mousemove', (e) => {
+            // Can add more global effects here if needed
+        });
+    </script>
+</body>
+</html>
